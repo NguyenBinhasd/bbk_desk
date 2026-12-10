@@ -2535,6 +2535,12 @@ fn apply_bbk_branding() {
     // api-server bắt đầu bằng https thì client dùng wss:// thay vì ws:// (xem hbb_common websocket::check_ws)
     settings.insert("api-server".to_owned(), format!("https://{BBK_SERVER}"));
     settings.insert("allow-websocket".to_owned(), "Y".to_owned());
+    drop(settings);
+    // Mặc định tiếng Việt; người dùng vẫn đổi được trong Cài đặt
+    config::DEFAULT_LOCAL_SETTINGS
+        .write()
+        .unwrap()
+        .insert(config::keys::OPTION_LANGUAGE.to_owned(), "vi".to_owned());
 }
 
 pub fn load_custom_client() {
