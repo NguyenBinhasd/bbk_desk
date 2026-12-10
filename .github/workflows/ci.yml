@@ -66,6 +66,8 @@ jobs:
   #       args: --locked
 
   build:
+    # BBKDesk: không chạy CI đầy đủ trên bản fork
+    if: github.repository == 'rustdesk/rustdesk'
     name: ${{ matrix.job.target }} (${{ matrix.job.os }})
     runs-on: ${{ matrix.job.os }}
     strategy:

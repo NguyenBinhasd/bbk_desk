@@ -2515,7 +2515,30 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+// ---- BBKDesk (Bamboo K) ----
+// BBKDesk là bản sửa đổi từ RustDesk (AGPL-3.0). Thương hiệu và máy chủ mặc định được đặt ở đây,
+// qua cơ chế "custom client" sẵn có của RustDesk, để không phải sửa submodule libs/hbb_common.
+pub const BBK_APP_NAME: &str = "BBKDesk";
+pub const BBK_SERVER: &str = "desk.bbk.io.vn";
+// Khoá công khai của máy chủ hbbs/hbbr (file id_ed25519.pub trên máy chủ)
+pub const BBK_SERVER_KEY: &str = "ii2sP9WtPMLVReEn0ZPpfols0zRSaEYmxEAUEP9Hdts=";
+
+fn apply_bbk_branding() {
+    *config::APP_NAME.write().unwrap() = BBK_APP_NAME.to_owned();
+    *config::PROD_RENDEZVOUS_SERVER.write().unwrap() = BBK_SERVER.to_owned();
+    // Máy chủ chạy sau Cloudflare Tunnel nên chỉ kết nối được qua WebSocket (wss://BBK_SERVER/ws/id
+    // và /ws/relay). Ghi đè để người dùng không vô tình đổi sang máy chủ khác.
+    let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+    settings.insert("custom-rendezvous-server".to_owned(), BBK_SERVER.to_owned());
+    settings.insert("relay-server".to_owned(), BBK_SERVER.to_owned());
+    settings.insert("key".to_owned(), BBK_SERVER_KEY.to_owned());
+    // api-server bắt đầu bằng https thì client dùng wss:// thay vì ws:// (xem hbb_common websocket::check_ws)
+    settings.insert("api-server".to_owned(), format!("https://{BBK_SERVER}"));
+    settings.insert("allow-websocket".to_owned(), "Y".to_owned());
+}
+
 pub fn load_custom_client() {
+    apply_bbk_branding();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

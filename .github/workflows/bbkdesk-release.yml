@@ -1,0 +1,28 @@
+# BBKDesk: build bản cài Windows x64 + macOS (chip Apple và Intel) rồi đăng lên GitHub Releases.
+#
+# Phát hành: tạo tag dạng bbkdesk-v<phiên bản> rồi push, ví dụ
+#   git tag bbkdesk-v1.5.5 && git push origin bbkdesk-v1.5.5
+# Tag có chữ "-test" (bbkdesk-v1.5.5-test1) được đăng dạng prerelease để thử trước;
+# trang web chỉ lấy bản phát hành chính thức mới nhất (/releases/latest bỏ qua prerelease).
+name: BBKDesk release
+
+on:
+  push:
+    tags:
+      - "bbkdesk-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag để đăng bản build (ví dụ bbkdesk-v1.5.5-test1)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      upload-artifact: true
+      upload-tag: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      publish-update-metadata: false

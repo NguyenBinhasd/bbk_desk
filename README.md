@@ -1,3 +1,9 @@
+> **BBKDesk** là bản sửa đổi từ [RustDesk](https://github.com/rustdesk/rustdesk) do CÔNG TY CỔ PHẦN CÔNG NGHỆ BAMBOO K thực hiện (bắt đầu từ ngày 10/12/2026), phát hành theo cùng giấy phép **AGPL-3.0**.
+> Thay đổi chính: đổi tên và logo thành BBKDesk, gắn sẵn máy chủ `desk.bbk.io.vn` (kết nối qua WebSocket), quy trình build Windows/macOS riêng (`.github/workflows/bbkdesk-release.yml`).
+> Bản quyền phần mã gốc thuộc Purslane Tech Pte. Ltd. và những người đóng góp cho RustDesk.
+>
+> *BBKDesk is a modified version of RustDesk by Bamboo K Technology JSC (since 2026-12-10), licensed under AGPL-3.0.*
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
