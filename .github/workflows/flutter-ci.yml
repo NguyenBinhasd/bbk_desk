@@ -17,6 +17,11 @@ on:
       - "appimage/**"
       - "flatpak/**"
 
+# BBKDesk: flutter-build.yml có job cần contents: write; repo fork mặc định chỉ cho quyền đọc
+# nên phải khai báo, nếu không GitHub báo startup_failure ở mỗi lần push.
+permissions:
+  contents: write
+
 jobs:
   run-ci:
     # BBKDesk: không chạy CI đầy đủ trên bản fork
