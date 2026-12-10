@@ -26,3 +26,5 @@ jobs:
       upload-artifact: true
       upload-tag: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
       publish-update-metadata: false
+    # Truyền secret (chứng chỉ ký macOS BBK_SIGN_P12_*) cho workflow build
+    secrets: inherit

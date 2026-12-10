@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
+import '../widgets/bbk_home.dart';
 import '../widgets/button.dart';
 
 class DesktopHomePage extends StatefulWidget {
@@ -47,6 +48,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   var watchIsProcessTrust = false;
   var watchIsInputMonitoring = false;
   var watchIsCanRecordAudio = false;
+  // BBKDesk: trạng thái quyền macOS lần kiểm tra trước, để ẩn thẻ "Cấu hình" ngay khi đã cấp quyền
+  String _macPermissionState = '';
   Timer? _updateTimer;
   bool isCardClosed = false;
 
@@ -59,6 +62,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    // BBKDesk: bố cục trung tâm (dải thông tin máy này ở trên, ô kết nối ở giữa).
+    // Chế độ chỉ nhận hoặc chỉ điều khiển vẫn dùng bố cục gốc.
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      return _buildBlock(child: buildBbkLayout(context));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,6 +76,79 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  Widget buildBbkLayout(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Consumer<ServerModel>(
+              builder: (context, model, _) => buildBbkBanner(context, model)),
+          buildPresetPasswordWarning(),
+          Expanded(
+            child: Container(
+              color: bbkPageColor(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Thẻ nhắc (cấp quyền, cài đặt...) nằm trên ô kết nối
+                  Obx(() => Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child:
+                              buildHelpCards(stateGlobal.updateUrl.value),
+                        ).marginSymmetric(horizontal: 16),
+                      )),
+                  Expanded(child: ConnectionPage()),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildBbkBanner(BuildContext context, ServerModel model) {
+    final showOneTime = model.approveMode != 'click' &&
+        model.verificationMethod != kUsePermanentPassword;
+    final showPassword = model.approveMode != 'click';
+    void copy(String text) {
+      if (text.isEmpty) return;
+      Clipboard.setData(ClipboardData(text: text));
+      showToast(translate("Copied"));
+    }
+
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: model.serverId,
+      builder: (context, idValue, _) => ValueListenableBuilder<TextEditingValue>(
+        valueListenable: model.serverPasswd,
+        builder: (context, pwValue, _) => BbkHeroBanner(
+          appName: bind.mainGetAppNameSync(),
+          tagline: 'by Bamboo K',
+          idLabel: translate("ID"),
+          id: idValue.text,
+          passwordLabel: translate(
+              showOneTime ? "One-time Password" : "Password"),
+          password: pwValue.text,
+          showPassword: showPassword,
+          copyTooltip: translate("Copy to clipboard"),
+          onCopyId: () => copy(idValue.text),
+          onCopyPassword: showOneTime ? () => copy(pwValue.text) : null,
+          onRefreshPassword:
+              showOneTime ? () => bind.mainUpdateTemporaryPassword() : null,
+          refreshTooltip: translate('Refresh Password'),
+          onEditPassword: bind.isDisableSettings()
+              ? null
+              : () => DesktopSettingPage.switch2page(SettingsTabKey.safety),
+          editTooltip: translate('Change Password'),
+          onSettings: DesktopTabPage.onAddSetting,
+          settingsTooltip: translate('Settings'),
+        ),
+      ),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -625,14 +706,16 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
           child: Container(
               decoration: BoxDecoration(
+                  // BBKDesk: thẻ cảnh báo màu cam, bo góc
+                  borderRadius: BorderRadius.circular(14),
                   gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
-                ],
-              )),
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0xFFD97706),
+                      Color(0xFFEA580C),
+                    ],
+                  )),
               padding: EdgeInsets.all(20),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
@@ -727,6 +810,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (v != svcStopped.value) {
         svcStopped.value = v;
         setState(() {});
+      }
+      // BBKDesk: luôn kiểm tra lại quyền macOS (không chỉ sau khi bấm "Cấu hình"),
+      // cấp quyền xong là thẻ nhắc biến mất, không cần mở lại app
+      if (isMacOS && !bind.isOutgoingOnly()) {
+        final state = [
+          bind.mainIsCanScreenRecording(prompt: false),
+          bind.mainIsProcessTrusted(prompt: false),
+          bind.mainIsCanInputMonitoring(prompt: false),
+        ].join(',');
+        if (state != _macPermissionState) {
+          _macPermissionState = state;
+          setState(() {});
+        }
       }
       if (watchIsCanScreenRecording) {
         if (bind.mainIsCanScreenRecording(prompt: false)) {
