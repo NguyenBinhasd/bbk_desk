@@ -1226,22 +1226,31 @@ jobs:
               # bản cập nhật nên giữ nguyên quyền Ghi màn hình, Trợ năng... (ký ad-hoc thì mỗi bản build là
               # một app mới, người dùng phải cấp quyền lại). rcodesign ký thẳng từ file .p12, không cần
               # chứng chỉ được tin cậy trong keychain. Định danh của service và thư viện lõi được cố định.
-              pushd /tmp
-              wget -q https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.22.0/apple-codesign-0.22.0-macos-universal.tar.gz
-              echo "7031ee75ca2a55c558071701078517c05d959e012dd87833ac6b4a23c5ff52b9  apple-codesign-0.22.0-macos-universal.tar.gz" | shasum -a 256 -c -
-              tar -zxf apple-codesign-0.22.0-macos-universal.tar.gz
-              popd
-              RCODESIGN=/tmp/apple-codesign-0.22.0-macos-universal/rcodesign
-              echo "$BBK_SIGN_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/bbk_sign.p12"
+              # Mỗi bước lỗi ghi ::error:: để đọc được nguyên nhân qua annotation (log cần quyền admin).
+              fail() { echo "::error::BBKDesk ký macOS: $1"; exit 1; }
+              RC_TGZ="$RUNNER_TEMP/apple-codesign.tar.gz"
+              curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$RC_TGZ" \
+                https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.22.0/apple-codesign-0.22.0-macos-universal.tar.gz \
+                || fail "không tải được rcodesign"
+              echo "7031ee75ca2a55c558071701078517c05d959e012dd87833ac6b4a23c5ff52b9  $RC_TGZ" | shasum -a 256 -c - \
+                || fail "rcodesign sai checksum"
+              tar -xzf "$RC_TGZ" -C "$RUNNER_TEMP" || fail "không giải nén được rcodesign"
+              RCODESIGN="$RUNNER_TEMP/apple-codesign-0.22.0-macos-universal/rcodesign"
+              printf '%s' "$BBK_SIGN_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/bbk_sign.p12" \
+                || fail "secret BBK_SIGN_P12_BASE64 không phải base64 hợp lệ"
               printf '%s' "$BBK_SIGN_P12_PASSWORD" > "$RUNNER_TEMP/bbk_sign.pass"
+              # Chứng chỉ tự ký không cần dấu thời gian, bỏ để không phụ thuộc máy chủ timestamp của Apple
               "$RCODESIGN" sign \
                 --p12-file "$RUNNER_TEMP/bbk_sign.p12" \
                 --p12-password-file "$RUNNER_TEMP/bbk_sign.pass" \
+                --timestamp-url none \
                 --binary-identifier "Contents/MacOS/service:vn.bbk.bbkdesk.service" \
                 --binary-identifier "Contents/Frameworks/liblibrustdesk.dylib:vn.bbk.bbkdesk.core" \
                 --entitlements-xml-path ./flutter/macos/Runner/Release.entitlements \
-                "$APP"
+                "$APP" || { rm -f "$RUNNER_TEMP/bbk_sign.p12" "$RUNNER_TEMP/bbk_sign.pass"; fail "rcodesign ký thất bại (sai mật khẩu .p12?)"; }
               rm -f "$RUNNER_TEMP/bbk_sign.p12" "$RUNNER_TEMP/bbk_sign.pass"
+              codesign --verify --deep --strict "$APP" || fail "chữ ký sau khi ký không hợp lệ"
+              echo "::notice::BBKDesk ký macOS: $(codesign -d -r- "$APP" 2>&1 | tail -1)"
             else
               echo "::warning::Chưa có secret BBK_SIGN_P12_BASE64, ký ad-hoc (người dùng phải cấp lại quyền macOS sau mỗi bản cập nhật)"
               codesign --force --deep -s - --entitlements ./flutter/macos/Runner/Release.entitlements "$APP"
