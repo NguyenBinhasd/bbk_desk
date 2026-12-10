@@ -993,7 +993,9 @@ jobs:
             }
           - {
               target: aarch64-apple-darwin,
-              os: macos-26,
+              # BBKDesk: macos-26 (Apple silicon) thường thiếu máy, job bị huỷ sau 15 phút chờ;
+              # macos-15 cũng là Apple silicon và dễ có máy hơn
+              os: macos-15,
               # extra-build-args: "--disable-flutter-texture-render", # disable this for mac, because we see a lot of users reporting flickering both on arm and x64, and we can not confirm if texture rendering has better performance if htere is no vram, https://github.com/rustdesk/rustdesk/issues/6296
               extra-build-args: "--screencapturekit",
               extra-cargo-features: ",screencapturekit",
