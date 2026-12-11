@@ -232,6 +232,18 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Ensure unzip (BBKDesk)
+        # BBKDesk: subosito/flutter-action giải nén Flutter bằng `unzip`, một số image Windows
+        # không còn sẵn lệnh này (Flutter không được cài, bước sau báo "flutter not recognized").
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null 2>&1; then
+            echo "unzip: $(command -v unzip)"
+          else
+            choco install unzip -y --no-progress
+            echo "C:\\ProgramData\\chocolatey\\bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
