@@ -185,6 +185,8 @@ jobs:
       target_version: Windows10
 
   build-for-windows-flutter:
+    # BBKDesk: tag "-android" chỉ build Android
+    if: ${{ !contains(inputs.upload-tag, '-android') }}
     name: ${{ matrix.job.target }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: ${{ matrix.job.os }}
@@ -988,6 +990,8 @@ jobs:
 
 
   build-for-macOS:
+    # BBKDesk: tag "-android" chỉ build Android
+    if: ${{ !contains(inputs.upload-tag, '-android') }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -1565,8 +1569,9 @@ jobs:
           files: rustdesk-${{ env.VERSION }}-unsigned.tar.gz
 
   build-rustdesk-android:
-    # BBKDesk: bản fork chỉ build Windows x64 và macOS
-    if: ${{ github.repository == 'rustdesk/rustdesk' }}
+    # BBKDesk: bản fork chỉ build Android khi tag có chữ "-android" (ví dụ bbkdesk-v1.5.6-android-test1),
+    # APK ký bằng khoá debug, chỉ để thử nghiệm
+    if: ${{ github.repository == 'rustdesk/rustdesk' || contains(inputs.upload-tag, '-android') }}
     needs: [generate-bridge]
     name: build rustdesk android apk ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
